@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3ShiftPro3 | Alireza Zare</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --sidebar-bg: #1e272e;
+            --main-bg: #f1f2f6;
+            --accent: #0984e3;
+            --success: #00b894;
+            --danger: #d63031;
+            --warning: #f1c40f;
+            --text-light: #dfe6e9;
+            --border: #ced4da;
+        }
+
+        body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; display: flex; height: 100vh; background-color: var(--main-bg); color: #2d3436; }
+
+        /* Sidebar */
+        .sidebar { width: 320px; background: var(--sidebar-bg); color: var(--text-light); display: flex; flex-direction: column; padding: 20px; box-shadow: 4px 0 10px rgba(0,0,0,0.3); z-index: 10; overflow-y: auto; }
+        .sidebar h1 { font-size: 1.4rem; color: var(--accent); margin-bottom: 5px; }
+        .sidebar .author { font-size: 0.8rem; opacity: 0.7; margin-bottom: 25px; }
+
+        .setup-card { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .setup-card h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; color: var(--accent); }
+
+        .input-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        input, select { padding: 8px; border-radius: 4px; border: none; font-size: 13px; }
+        .sidebar input[type="text"] { flex: 1; background: #2f3542; color: white; }
+
+        button { cursor: pointer; border: none; border-radius: 4px; font-weight: 600; transition: 0.2s; }
+        .btn-add { background: var(--accent); color: white; padding: 8px 10px; }
+        .btn-action { background: var(--success); color: white; padding: 8px; width: 100%; margin-top: 5px; }
+        .btn-export { background: #6c5ce7; color: white; padding: 6px; font-size: 11px; flex: 1; }
+        .btn-save { background: #d63031; color: white; padding: 10px; width: 48%; }
+        .btn-load { background: #e67e22; color: white; padding: 10px; width: 48%; }
+        .btn-del { background: var(--danger); color: white; padding: 2px 6px; font-size: 10px; }
+        .btn-about { background: #636e72; color: white; padding: 10px; margin-top: 20px; }
+
+        /* Main Workspace */
+        .main-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { background: white; padding: 12px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .workspace { flex: 1; padding: 25px; overflow-y: auto; }
+
+        /* Grid */
+        .sheet-container { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; margin-bottom: 35px; padding: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #edf2f7; padding: 10px; text-align: center; }
+        th { background: #f8f9fa; color: #636e72; font-size: 0.75rem; text-transform: uppercase; }
+
+        .row-header { width: 210px; text-align: left; background: #fafafa; }
+        .row-name-input { width: 100%; border: 1px solid transparent; background: transparent; font-weight: bold; font-size: 0.95rem; color: #2d3436; }
+
+        /* Intern Chips & Drop Zones */
+        .intern-pool-item { background: #2f3542; color: white; padding: 8px; border-radius: 6px; margin-bottom: 6px; cursor: grab; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .drop-zone { min-height: 70px; background: #fdfdfd; border: 2px dashed #eee; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 5px; padding: 6px; position: relative; }
+        .intern-chip { background: var(--accent); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; }
+        .intern-chip span { cursor: pointer; color: #fab1a0; font-weight: bold; }
+
+        /* Alert Animations */
+        .b2b-alert { background: var(--danger) !important; animation: pulse-red 1.5s infinite; }
+        @keyframes pulse-red { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        .warning-label { color: var(--danger); font-size: 9px; font-weight: bold; display: block; margin-top: 2px; }
+
+        /* Stats */
+        .stats-container { background: white; padding: 20px; border-radius: 12px; border-top: 4px solid var(--accent); }
+        .consecutive-badge { background: var(--warning); color: #000; padding: 2px 5px; border-radius: 4px; font-size: 9px; margin-left: 5px; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .modal { background: white; padding: 35px; border-radius: 12px; max-width: 550px; width: 90%; position: relative; line-height: 1.5; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <header>
+            <h1>3ShiftPro3</h1>
+            <div class="author">By Alireza Zare</div>
+        </header>
+
+        <!-- SAVE / LOAD PROJECT -->
+        <div class="setup-card" style="background: rgba(46, 204, 113, 0.1);">
+            <h2>Project Management</h2>
+            <div style="display: flex; justify-content: space-between;">
+                <button class="btn-save" onclick="saveProject()">Save File</button>
+                <button class="btn-load" onclick="document.getElementById('load-input').click()">Load File</button>
+            </div>
+            <input type="file" id="load-input" style="display:none" accept=".json" onchange="loadProject(event)">
+        </div>
+
+        <div class="setup-card">
+            <h2>Interns</h2>
+            <div class="input-group">
+                <input type="text" id="intern-in" placeholder="Enter Name">
+                <button class="btn-add" onclick="addIntern()">Add</button>
+            </div>
+            <div id="intern-list"></div>
+        </div>
+
+        <div class="setup-card">
+            <h2>Sheet Control</h2>
+            <button class="btn-action" onclick="addRow()">+ New Day Row</button>
+            <button class="btn-action" style="background:var(--accent)" onclick="addCol()">+ New Position Col</button>
+        </div>
+
+        <div class="setup-card">
+            <h2>Export Final Report</h2>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                <button class="btn-export" onclick="exportToExcel()">Excel</button>
+                <button class="btn-export" onclick="exportToWord()">Word</button>
+                <button class="btn-export" onclick="exportToPNG()">Image</button>
+            </div>
+        </div>
+
+        <div class="setup-card" style="margin-top:0">
+            <h2>Custom Tags</h2>
+            <div class="input-group">
+                <input type="text" id="tag-name-in" placeholder="Tag Name">
+                <input type="color" id="tag-color-in" value="#0984e3" style="width:25px; padding: 0;">
+                <button class="btn-add" onclick="addTag()">+</button>
+            </div>
+            <div id="tag-list"></div>
+        </div>
+
+        <button class="btn-about" onclick="toggleAbout(true)">App Info / Help</button>
+    </aside>
+
+    <main class="main-container">
+        <header class="top-bar">
+            <h2 style="margin:0">Shift Organizer Workspace</h2>
+            <div style="font-size: 0.85rem;">Lead Dev: <strong>Alireza Zare</strong></div>
+        </header>
+
+        <div class="workspace">
+            <div class="sheet-container" id="capture-area">
+                <table id="main-table">
+                    <thead><tr id="header-row"><th class="row-header">Day / Tag Info</th></tr></thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="stats-container">
+                <h3>Assignment Statistics</h3>
+                <table id="stats-table">
+                    <thead><tr id="stats-header"><th>Intern</th></tr></thead>
+                    <tbody id="stats-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="about-modal">
+        <div class="modal">
+            <span class="close-modal" onclick="toggleAbout(false)">&times;</span>
+            <h2 style="color: var(--accent);">3ShiftPro3 v3.5</h2>
+            <p><strong>Developer:</strong> Alireza Zare<br><strong>Contact:</strong> 3alirezare3@gmail.com</p>
+            <hr>
+            <p><strong>How to Save & Load:</strong><br>
+            Use <b>Save File</b> to download a <code>.json</code> file. This file contains everything: your intern names, custom tags, and all shift placements. To continue editing later, just click <b>Load File</b> and select that JSON.</p>
+            <p><strong>Rules:</strong><br>
+            • One intern per day.<br>
+            • <b>Consecutive Shifts:</b> Highlighted in <span style="color:var(--danger)">RED</span> if someone works two days in a row.</p>
+        </div>
+    </div>
+
+<script>
+    let interns = [];
+    let tags = [];
+    let columns = ["Emergency", "Ward A"];
+    let rows = []; 
+
+    // --- SAVE & LOAD PROJECT LOGIC ---
+    function saveProject() {
+        // Collect current grid data
+        const gridData = [];
+        document.querySelectorAll('.drop-zone').forEach(dz => {
+            const internChip = dz.querySelector('.intern-chip');
+            if (internChip) {
+                gridData.push({
+                    rowId: dz.dataset.rowid,
+                    colName: dz.dataset.col,
+                    internName: internChip.innerText.replace('×', '').trim()
+                });
+            }
+        });
+
+        const projectData = {
+            interns,
+            tags,
+            columns,
+            rows,
+            gridData
+        };
+
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projectData));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "3ShiftPro3_Project.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    }
+
+    function loadProject(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                
+                // Restore Variables
+                interns = data.interns || [];
+                tags = data.tags || [];
+                columns = data.columns || [];
+                rows = data.rows || [];
+
+                // Full UI Reset
+                renderInternList();
+                renderTagList();
+                renderTable();
+
+                // Restore Grid Placements
+                if (data.gridData) {
+                    data.gridData.forEach(item => {
+                        const dz = document.querySelector(`.drop-zone[data-rowid="${item.rowId}"][data-col="${item.colName}"]`);
+                        if (dz) addInternToCell(dz, item.internName);
+                    });
+                }
+
+                alert("Project loaded successfully!");
+            } catch (err) {
+                alert("Error loading file. Please ensure it's a valid 3ShiftPro3 JSON.");
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = ""; // Clear input for next upload
+    }
+
+    // --- CORE LOGIC ---
+    function addIntern() {
+        const v = document.getElementById('intern-in').value.trim();
+        if(!v) return; interns.push(v); document.getElementById('intern-in').value = '';
+        renderInternList(); updateStats();
+    }
+
+    function addTag() {
+        const n = document.getElementById('tag-name-in').value.trim();
+        const c = document.getElementById('tag-color-in').value;
+        if(!n) return; tags.push({ id: Date.now(), name: n, color: c });
+        renderTagList(); renderTable();
+    }
+
+    function addCol() {
+        const n = prompt("Position Name:"); if(n) { columns.push(n); renderTable(); }
+    }
+
+    function addRow() {
+        rows.push({ id: Date.now(), title: "Day " + (rows.length + 1), tagId: null });
+        renderTable();
+    }
+
+    function addInternToCell(container, name) {
+        const rowElement = container.closest('tr');
+        rowElement.querySelectorAll('.intern-chip').forEach(chip => {
+            if(chip.innerText.trim().startsWith(name)) chip.remove();
+        });
+        const chip = document.createElement('div');
+        chip.className = 'intern-chip';
+        chip.innerHTML = `${name} <span onclick="this.parentElement.remove(); updateStats();">×</span>`;
+        container.appendChild(chip);
+        updateStats();
+    }
+
+    function checkConsecutiveShifts() {
+        document.querySelectorAll('.intern-chip').forEach(c => c.classList.remove('b2b-alert'));
+        document.querySelectorAll('.warning-label').forEach(l => l.remove());
+        const internMap = {};
+        const trs = document.querySelectorAll('#table-body tr');
+        trs.forEach((tr, idx) => {
+            tr.querySelectorAll('.intern-chip').forEach(chip => {
+                const name = chip.innerText.replace('×', '').trim();
+                if (!internMap[name]) internMap[name] = [];
+                internMap[name].push({ idx, chip });
+            });
+        });
+        const violations = new Set();
+        for (const name in internMap) {
+            const list = internMap[name];
+            for (let i = 0; i < list.length - 1; i++) {
+                if (list[i+1].idx === list[i].idx + 1) {
+                    list[i].chip.classList.add('b2b-alert');
+                    list[i+1].chip.classList.add('b2b-alert');
+                    if(!list[i+1].chip.parentNode.querySelector('.warning-label')){
+                        const lbl = document.createElement('span'); lbl.className = 'warning-label';
+                        lbl.innerText = '⚠ Back-to-Back'; list[i+1].chip.parentNode.appendChild(lbl);
+                    }
+                    violations.add(name);
+                }
+            }
+        }
+        return violations;
+    }
+
+    // --- REPORT EXPORTS ---
+    function exportToExcel() {
+        const wsData = [ ["Day/Tag", ...columns] ];
+        rows.forEach(row => {
+            const rowData = [row.title];
+            columns.forEach(col => {
+                const dz = document.querySelector(`.drop-zone[data-rowid="${row.id}"][data-col="${col}"]`);
+                rowData.push(dz ? dz.innerText.replace(/×/g, '').trim() : "");
+            });
+            wsData.push(rowData);
+        });
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        XLSX.utils.book_append_sheet(wb, ws, "Schedule");
+        XLSX.writeFile(wb, "3ShiftPro3_Report.xlsx");
+    }
+
+    function exportToWord() {
+        const tableHtml = document.getElementById('main-table').outerHTML;
+        const source = "<html><head><meta charset='utf-8'></head><body><h2>3ShiftPro3 Report</h2>" + tableHtml + "</body></html>";
+        const blob = new Blob(['\ufeff', source], { type: 'application/msword' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '3ShiftPro3_Word.doc';
+        link.click();
+    }
+
+    function exportToPNG() {
+        html2canvas(document.getElementById('capture-area')).then(canvas => {
+            const link = document.createElement('a');
+            link.download = '3ShiftPro3_Screenshot.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    // --- RENDERERS ---
+    function renderInternList() {
+        const c = document.getElementById('intern-list'); c.innerHTML = '';
+        interns.forEach((n, i) => {
+            const el = document.createElement('div'); el.className = 'intern-pool-item'; el.draggable = true;
+            el.innerHTML = `<span>${n}</span> <button class="btn-del" onclick="interns.splice(${i},1); renderInternList(); updateStats();">×</button>`;
+            el.ondragstart = (e) => e.dataTransfer.setData("text", n);
+            c.appendChild(el);
+        });
+    }
+
+    function renderTagList() {
+        const c = document.getElementById('tag-list'); c.innerHTML = '';
+        tags.forEach((t, i) => {
+            c.innerHTML += `<div class="intern-pool-item" style="border-left:5px solid ${t.color}"><span>${t.name}</span><button class="btn-del" onclick="tags.splice(${i},1); renderTagList(); renderTable();">×</button></div>`;
+        });
+    }
+
+    function renderTable() {
+        const h = document.getElementById('header-row'); const b = document.getElementById('table-body');
+        h.innerHTML = '<th class="row-header">Day / Tag Info</th>';
+        columns.forEach((c, idx) => h.innerHTML += `<th>${c} <button class="btn-del" onclick="columns.splice(${idx},1); renderTable();">×</button></th>`);
+        b.innerHTML = '';
+        rows.forEach(row => {
+            const tr = document.createElement('tr');
+            const activeTag = tags.find(t => t.id == row.tagId);
+            if(activeTag) tr.style.borderLeft = `8px solid ${activeTag.color}`;
+            let tagOptions = `<option value="">No Tag</option>` + tags.map(t => `<option value="${t.id}" ${row.tagId == t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+            let mCell = document.createElement('td'); mCell.className = 'row-header';
+            mCell.innerHTML = `<input class="row-name-input" value="${row.title}" onchange="rows.find(r=>r.id==${row.id}).title=this.value">
+                               <select style="width:100%;margin-top:5px" onchange="rows.find(r=>r.id==${row.id}).tagId=this.value;renderTable();">${tagOptions}</select>
+                               <button class="btn-del" style="width:100%;margin-top:4px; opacity: 0.5" onclick="rows=rows.filter(r=>r.id!=${row.id});renderTable();">Delete Day</button>`;
+            tr.appendChild(mCell);
+            columns.forEach(col => {
+                const td = document.createElement('td');
+                const dz = document.createElement('div'); dz.className = 'drop-zone'; dz.dataset.rowid = row.id; dz.dataset.col = col;
+                dz.ondragover = (e) => e.preventDefault();
+                dz.ondrop = (e) => { e.preventDefault(); addInternToCell(dz, e.dataTransfer.getData("text")); };
+                td.appendChild(dz); tr.appendChild(td);
+            });
+            b.appendChild(tr);
+        });
+        updateStats();
+    }
+
+    function updateStats() {
+        const violationSet = checkConsecutiveShifts();
+        const h = document.getElementById('stats-header'); const b = document.getElementById('stats-body');
+        h.innerHTML = '<th>Intern</th>';
+        columns.forEach(c => h.innerHTML += `<th>${c}</th>`);
+        tags.forEach(t => h.innerHTML += `<th style="color:${t.color}">${t.name}</th>`);
+        b.innerHTML = '';
+        interns.forEach(intern => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td><strong>${intern}</strong>${violationSet.has(intern) ? '<span class="consecutive-badge">⚠ Consecutive</span>' : ''}</td>`;
+            columns.forEach(col => {
+                let count = 0; document.querySelectorAll(`.drop-zone[data-col="${col}"]`).forEach(dz => { if(dz.innerText.includes(intern)) count++; });
+                tr.innerHTML += `<td>${count}</td>`;
+            });
+            tags.forEach(tag => {
+                let count = 0; rows.forEach(row => {
+                    if(row.tagId == tag.id) { document.querySelectorAll(`.drop-zone[data-rowid="${row.id}"]`).forEach(dz => { if(dz.innerText.includes(intern)) count++; }); }
+                });
+                tr.innerHTML += `<td>${count}</td>`;
+            });
+            b.appendChild(tr);
+        });
+    }
+
+    function toggleAbout(s) { document.getElementById('about-modal').style.display = s ? 'flex' : 'none'; }
+
+    addRow(); renderTable();
+</script>
+</body>
+</html>
